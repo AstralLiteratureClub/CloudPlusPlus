@@ -40,14 +40,8 @@ public interface CommandRegisterer<C> {
 				ClassInfoList classInfo = scanResult.getClassesWithAnnotation(Cloud.class);
 				List<String> classes = classInfo.getNames();
 				for (String clazzName : classes) {
-					if (isDebug()) {
-						getSlf4jLogger().info("Registering command: " + clazzName);
-					}
 					Class<?> clazz = Class.forName(clazzName);
 					registerCommand(clazz);
-					if (isDebug()) {
-						getSlf4jLogger().info("Registered command: " + clazzName);
-					}
 				}
 			} catch (ClassNotFoundException e) {
 				throw new RuntimeException(e);
@@ -56,6 +50,9 @@ public interface CommandRegisterer<C> {
 	}
 
 	default void registerCommand(Class<?> clazz) {
+		if (isDebug()) {
+			getSlf4jLogger().info("Registering command: " + clazz.getName());
+		}
 		/*
 		 * This is the cloud command framework
 		 */
@@ -63,7 +60,7 @@ public interface CommandRegisterer<C> {
 		try {
 			constructor = getConstructor(clazz, this.getClass(), getCommandManager().getClass());
 		} catch (NoSuchMethodException e) {
-			throw new RuntimeException(e);
+			throw new RuntimeException("Caught an exception while trying to register command class" + clazz.getName(), e);
 		}
 		try {
 			constructor.setAccessible(true);
@@ -74,7 +71,7 @@ public interface CommandRegisterer<C> {
 			}
 		} catch (InvocationTargetException | InstantiationException |
 		         IllegalAccessException e) {
-			throw new RuntimeException(e);
+			throw new RuntimeException("Tried to register command from class: "+ clazz.getName()+", but caught an exception.", e);
 		}
 	}
 
