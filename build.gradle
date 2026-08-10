@@ -31,7 +31,7 @@ repositories {
 
 dependencies {
 //    implementation 'com.github.AstralLiteratureClub:MessageManager:-SNAPSHOT'
-    implementation("bet.astral:messenger:2.4.1")
+    implementation'com.github.AstralLiteratureClub:MessageManager:2.4.3'
 
     compileOnly "net.kyori:adventure-api:4.17.0"
     compileOnly 'org.slf4j:slf4j-api:2.0.13'
