@@ -1,14 +1,15 @@
 package bet.astral.cloudplusplus.minecraft.paper.mapper;
 
-import com.google.common.collect.MapMaker;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import org.bukkit.command.CommandSender;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.incendo.cloud.SenderMapper;
 
-import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Maps Paper Brigadier's native {@link CommandSourceStack} to Bukkit's {@link CommandSender}
@@ -18,13 +19,15 @@ public class CommandSourceStackToCommandSenderMapper implements SenderMapper<Com
 	public static final CommandSourceStackToCommandSenderMapper INSTANCE = new CommandSourceStackToCommandSenderMapper();
 
 	/**
-	 * Thread-safe weak-key map associating {@link CommandSender} with their latest {@link CommandSourceStack}.
-	 * Keys are weakly referenced to avoid memory leaks when players disconnect or command senders are disposed.
+	 * Thread-safe, short-lived cache associating {@link CommandSender} with their latest {@link CommandSourceStack}.
+	 * Entries expire shortly after write so disconnected players are never retained indefinitely.
 	 */
-	private final Map<CommandSender, CommandSourceStack> sourceStackMap = new MapMaker()
+	private final Cache<CommandSender, CommandSourceStack> sourceStackMap = CacheBuilder.newBuilder()
 			.weakKeys()
+			.weakValues()
+			.expireAfterWrite(10, TimeUnit.SECONDS)
 			.concurrencyLevel(4)
-			.makeMap();
+			.build();
 
 	private final boolean preferExecutor;
 
@@ -71,13 +74,11 @@ public class CommandSourceStackToCommandSenderMapper implements SenderMapper<Com
 	@Override
 	public @NonNull CommandSourceStack reverse(@NonNull CommandSender mapped) {
 		Objects.requireNonNull(mapped, "CommandSender cannot be null");
-		CommandSourceStack cached = sourceStackMap.get(mapped);
+		CommandSourceStack cached = sourceStackMap.getIfPresent(mapped);
 		if (cached != null) {
 			return cached;
 		}
-		CommandSourceStack created = new SimpleCommandSourceStack(mapped);
-		sourceStackMap.put(mapped, created);
-		return created;
+		return new SimpleCommandSourceStack(mapped);
 	}
 
 	/**
@@ -87,7 +88,7 @@ public class CommandSourceStackToCommandSenderMapper implements SenderMapper<Com
 	 * @return the cached stack, or null if not cached
 	 */
 	public @Nullable CommandSourceStack getCachedSourceStack(@NonNull CommandSender sender) {
-		return sourceStackMap.get(sender);
+		return sourceStackMap.getIfPresent(sender);
 	}
 
 	/**
