@@ -36,7 +36,9 @@ public interface CommandRegisterer<C> {
 	default void registerCommands(String... pkg){
 		for (String subPackage : pkg) {
 			try (ScanResult scanResult = new ClassGraph()
-					.enableAllInfo().acceptPackages(subPackage).scan()) {
+					.enableClassInfo()
+					.enableAnnotationInfo()
+					.acceptPackages(subPackage).scan()) {
 				ClassInfoList classInfo = scanResult.getClassesWithAnnotation(Cloud.class);
 				List<String> classes = classInfo.getNames();
 				for (String clazzName : classes) {

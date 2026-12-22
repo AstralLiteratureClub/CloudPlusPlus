@@ -1,12 +1,10 @@
 plugins {
     id 'java'
     id 'maven-publish'
-
-    id("xyz.jpenilla.run-paper") version "2.3.0"
 }
 
 group = 'bet.astral'
-version = '1.3.2'
+version = '1.3.3'
 
 repositories {
     mavenCentral()
@@ -31,15 +29,14 @@ repositories {
 
 dependencies {
 //    implementation 'com.github.AstralLiteratureClub:MessageManager:-SNAPSHOT'
-    compileOnly'com.github.AstralLiteratureClub:MessageManager:2.5.1-6'
+    compileOnly'com.github.AstralLiteratureClub:MessageManager:2.5.1-9'
 
     compileOnly "net.kyori:adventure-api:4.17.0"
     compileOnly 'org.slf4j:slf4j-api:2.0.13'
-    compileOnly 'org.incendo:cloud-core:2.0.0'
     compileOnly 'org.incendo:cloud-minecraft-extras:2.0.1'
     compileOnly 'org.incendo:cloud-paper:2.0.1'
     compileOnly 'org.jetbrains:annotations:24.0.0'
-    compileOnly 'io.github.classgraph:classgraph:4.8.165'
+    compileOnly 'io.github.classgraph:classgraph:6.0.3'
 
     compileOnly("io.papermc.paper:paper-api:1.21.3-R0.1-SNAPSHOT")
 
@@ -58,7 +55,7 @@ test {
 }
 
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+    toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 }
 
 publishing {
