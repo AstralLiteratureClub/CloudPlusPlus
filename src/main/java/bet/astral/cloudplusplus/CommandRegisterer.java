@@ -15,7 +15,9 @@ import org.slf4j.Logger;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 
 public interface CommandRegisterer<C> {
@@ -33,20 +35,26 @@ public interface CommandRegisterer<C> {
 		}
 	}
 
-	default void registerCommands(String... pkg){
+	default void registerCommands(String... pkg) {
+		Set<Class<?>> registeredClasses = new HashSet<>();
 		for (String subPackage : pkg) {
 			try (ScanResult scanResult = new ClassGraph()
-					.enableClassInfo()
+					.enableClassLoaders(getClass().getClassLoader(), CommandRegisterer.class.getClassLoader(), Thread.currentThread().getContextClassLoader())
 					.enableAnnotationInfo()
-					.acceptPackages(subPackage).scan()) {
+					.enableClassInfo().acceptPackages(subPackage).scan()) {
 				ClassInfoList classInfo = scanResult.getClassesWithAnnotation(Cloud.class);
 				List<String> classes = classInfo.getNames();
 				for (String clazzName : classes) {
-					Class<?> clazz = Class.forName(clazzName);
-					registerCommand(clazz);
+					try {
+						Class<?> clazz = Class.forName(clazzName, true, getClass().getClassLoader());
+						registerCommand(clazz);
+						registeredClasses.add(clazz);
+					} catch (Exception e) {
+                        getSlf4jLogger().error("Failed to register command class {}", clazzName, e);
+					}
 				}
-			} catch (ClassNotFoundException e) {
-				throw new RuntimeException(e);
+			} catch (Exception e) {
+                getSlf4jLogger().error("Couldn't parse command package {}", subPackage, e);
 			}
 		}
 	}
